@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity - InventoryFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="activity.css">
+    <style>
+        .activity-container {
+    background: var(--card-light);
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px var(--shadow-light);
+    padding: 2rem;
+}
+
+body.dark-mode .activity-container {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.low-stock-section, .out-of-stock-section, .history-section {
+    background: var(--card-light);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+body.dark-mode .low-stock-section,
+body.dark-mode .out-of-stock-section,
+body.dark-mode .history-section {
+    background: var(--card-dark);
+}
+    </style>
+</head>
+<body class="light-mode">
+    <div id="loading-spinner" class="spinner"></div>
+    <div id="alerts" class="alert-container"></div>
+
+    <nav class="nav-bar">
+        <div class="nav-brand">
+            <h1 class="nav-title">Inventory<span class="spark">Flow</span></h1>
+        </div>
+        <div class="nav-controls">
+            <button id="mode-toggle" class="mode-btn" aria-label="Toggle dark mode">Dark Mode</button>
+            <ul class="nav-menu">
+                <li><a href="index.html#dashboard" class="nav-item">Dashboard</a></li>
+                <li><a href="index.html#products" class="nav-item">Products</a></li>
+                <li><a href="index.html#item-creation" class="nav-item">Add Item</a></li>
+                <li><a href="activity.html" class="nav-item active">Activity</a></li>
+                <li><a href="about.html" class="nav-item">About Us</a></li>
+            </ul>
+            <a href="javascript:showLoginPage()" id="login-btn" class="login-btn" aria-label="Login to your account">Login</a>
+        </div>
+    </nav>
+
+    <div class="activity-container max-w-6xl mx-auto p-6">
+        <h2 class="zone-title">Activity Overview</h2>
+
+        <section class="low-stock-section mb-8">
+            <h3 class="text-2xl font-semibold mb-4">Low Stock Items</h3>
+            <div class="table-galaxy">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="low-stock-table"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="out-of-stock-section mb-8">
+            <h3 class="text-2xl font-semibold mb-4">Out of Stock Items</h3>
+            <div class="table-galaxy">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="out-of-stock-table"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="history-section">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-semibold">Inventory History</h3>
+                <button id="clear-history-btn" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Clear History</button>
+            </div>
+            <div class="table-galaxy">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Action</th>
+                            <th>Item ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="auth-footer">
+        © 2025 InventoryFlow. All rights reserved.
+    </div>
+
+    <script src="script.js"></script>
+    <script src="activity.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => {
+        let history = JSON.parse(localStorage.getItem('inventoryflow-history')) || [];
+        const inventory = JSON.parse(localStorage.getItem('inventoryflow-data')) || [];
+    
+        // Debugging logs
+        console.log('InventoryFlow Activity: Loaded inventory:', inventory);
+        console.log('InventoryFlow Activity: Loaded history:', history);
+    
+        // Format number in Indian currency style (₹1,23,456.78)
+        function formatIndianCurrency(value) {
+            const formatter = new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return formatter.format(value);
+        }
+    
+        // Render Low Stock Items (quantity 1–5)
+        function updateLowStockTable() {
+            const lowStockTable = document.getElementById('low-stock-table');
+            if (!lowStockTable) {
+                console.error('Low stock table not found.');
+                return;
+            }
+    
+            const lowStockItems = inventory.filter(item => item.quantity > 0 && item.quantity <= 5);
+            console.log('Low stock items:', lowStockItems);
+    
+            let tableHTML = '';
+            lowStockItems.forEach(item => {
+                tableHTML += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category}</td>
+                        <td>${item.quantity}</td>
+                        <td>${formatIndianCurrency(item.value)}</td>
+                    </tr>
+                `;
+            });
+            lowStockTable.innerHTML = tableHTML || '<tr><td colspan="5">No low stock items.</td></tr>';
+        }
+    
+        // Render Out of Stock Items (quantity 0)
+        function updateOutOfStockTable() {
+            const outOfStockTable = document.getElementById('out-of-stock-table');
+            if (!outOfStockTable) {
+                console.error('Out of stock table not found.');
+                return;
+            }
+    
+            const outOfStockItems = inventory.filter(item => item.quantity === 0);
+            console.log('Out of stock items:', outOfStockItems);
+    
+            let tableHTML = '';
+            outOfStockItems.forEach(item => {
+                tableHTML += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category}</td>
+                        <td>${item.quantity}</td>
+                        <td>${formatIndianCurrency(item.value)}</td>
+                    </tr>
+                `;
+            });
+            outOfStockTable.innerHTML = tableHTML || '<tr><td colspan="5">No out of stock items.</td></tr>';
+        }
+    
+        // Render Inventory History
+        function updateHistoryTable() {
+            const historyTable = document.getElementById('history-table');
+            if (!historyTable) {
+                console.error('History table not found.');
+                return;
+            }
+    
+            console.log('Rendering history:', history);
+    
+            let tableHTML = '';
+            history.forEach(event => {
+                const item = event.item || {};
+                tableHTML += `
+                    <tr>
+                        <td>${new Date(event.timestamp).toLocaleString('en-IN')}</td>
+                        <td>${event.action}</td>
+                        <td>${item.id || ''}</td>
+                        <td>${item.name || ''}</td>
+                        <td>${item.category || ''}</td>
+                        <td>${item.quantity !== undefined ? item.quantity : ''}</td>
+                        <td>${item.value !== undefined ? formatIndianCurrency(item.value) : ''}</td>
+                    </tr>
+                `;
+            });
+            historyTable.innerHTML = tableHTML || '<tr><td colspan="7">No history available.</td></tr>';
+        }
+    
+        // Clear Inventory History
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear all inventory history? This action cannot be undone.')) {
+                history = [];
+                localStorage.setItem('inventoryflow-history', JSON.stringify(history));
+                console.log('InventoryFlow Activity: History cleared.');
+                updateHistoryTable();
+                // Assuming showAlert is defined in script.js
+                if (typeof showAlert === 'function') {
+                    showAlert('Inventory history cleared successfully!', 'success');
+                } else {
+                    console.log('showAlert not available, using alert.');
+                    alert('Inventory history cleared successfully!');
+                }
+            }
+        }
+    
+        // Event listener for Clear History button
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        if (clearHistoryBtn) {
+            clearHistoryBtn.addEventListener('click', clearHistory);
+        } else {
+            console.error('Clear history button not found.');
+        }
+    
+        // Initialize tables
+        updateLowStockTable();
+        updateOutOfStockTable();
+        updateHistoryTable();
+    });</script>
+</body>
+</html>

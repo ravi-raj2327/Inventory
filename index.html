@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InventoryFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Quicksand:wght@400;600&family=Exo+2:wght@400;700&family=Montserrat:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="enhanced-styles.css">
+    <style>
+        :root {
+    --primary-color: #4a90e2;
+    --secondary-color: #ff6b6b;
+    --accent-dark: #00ffcc;
+    --accent-light: #ff00cc;
+    --bg-light: #e6f0fa;
+    --bg-dark: #0a0e1a;
+    --text-light: #2d3748;
+    --text-dark: #d4e6f1;
+    --card-light: rgba(255, 255, 255, 0.95);
+    --card-dark: rgba(30, 42, 71, 0.95);
+    --border-light: #e2e8f0;
+    --border-dark: rgba(0, 255, 204, 0.3);
+    --shadow-light: rgba(0, 0, 0, 0.15);
+    --shadow-dark: rgba(0, 0, 0, 0.35);
+    --transition: all 0.3s ease;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 0;
+    transition: var(--transition);
+}
+
+body.light-mode {
+    background: linear-gradient(135deg, var(--bg-light) 0%, #d1e3ff 100%);
+    color: var(--text-light);
+}
+
+body.dark-mode {
+    background: linear-gradient(135deg, var(--bg-dark) 0%, #1e2a47 100%);
+    color: var(--text-dark);
+}
+
+/* Navigation styles */
+.nav-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+body.dark-mode .nav-bar {
+    background: rgba(10, 14, 26, 0.8);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.nav-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-light);
+}
+
+body.dark-mode .nav-title {
+    color: var(--text-dark);
+}
+
+.spark {
+    color: var(--secondary-color);
+}
+
+body.dark-mode .spark {
+    color: var(--accent-dark);
+}
+
+.nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.nav-menu {
+    display: flex;
+    list-style: none;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-item {
+    text-decoration: none;
+    color: var(--text-light);
+    transition: var(--transition);
+    font-weight: 500;
+    padding: 0.5rem 0.8rem;
+    border-radius: 0.5rem;
+}
+
+body.dark-mode .nav-item {
+    color: var(--text-dark);
+}
+
+.nav-item:hover {
+    color: var(--secondary-color);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .nav-item:hover {
+    color: var(--accent-dark);
+    background: rgba(0, 255, 204, 0.1);
+}
+
+.mode-btn, .login-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 1.5rem;
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--primary-color);
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+body.dark-mode .mode-btn, 
+body.dark-mode .login-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.mode-btn:hover, 
+.login-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Page Section */
+.page-section {
+    display: none;
+    background: var(--bg-gradient);
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+}
+
+.page-section.active {
+    display: block;
+}
+
+/* Auth Container and Card */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 1rem;
+}
+
+.auth-card {
+    padding: 2rem;
+    border-radius: 1rem;
+    box-shadow: 0 8px 24px var(--shadow-light);
+    background: var(--card-light);
+    max-width: 400px;
+    width: 100%;
+    border: 2px solid var(--border-light);
+    transition: var(--transition);
+}
+
+body.dark-mode .auth-card {
+    background: var(--card-dark);
+    box-shadow: 0 8px 24px var(--shadow-dark);
+    border: 2px solid var(--border-dark);
+}
+
+/* Auth Title */
+.auth-title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--text-light);
+    margin-bottom: 1.5rem;
+}
+
+body.dark-mode .auth-title {
+    color: var(--text-dark);
+}
+
+.auth-title-accent {
+    color: var(--secondary-color);
+}
+
+body.dark-mode .auth-title-accent {
+    color: var(--accent-dark);
+}
+
+/* Auth Form */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.form-group {
+    margin-bottom: 0;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+body.dark-mode .form-group label {
+    color: var(--accent-dark);
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    border: 2px solid var(--border-light);
+    background: var(--card-light);
+    color: var(--text-light);
+    font-size: 1rem;
+    transition: var(--transition);
+}
+
+body.dark-mode .form-input {
+    border: 2px solid var(--border-dark);
+    background: var(--card-dark);
+    color: var(--text-dark);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+}
+
+body.dark-mode .form-input:focus {
+    border-color: var(--accent-dark);
+    box-shadow: 0 0 0 3px rgba(0, 255, 204, 0.1);
+}
+
+/* Auth Button */
+.auth-btn {
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: var(--transition);
+    background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+    color: white;
+    font-weight: 600;
+}
+
+body.dark-mode .auth-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.auth-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Auth Links */
+.auth-link {
+    font-size: 0.875rem;
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+body.dark-mode .auth-link {
+    color: var(--accent-dark);
+}
+
+.auth-link:hover {
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
+body.dark-mode .auth-link:hover {
+    color: var(--accent-light);
+}
+
+/* Social Buttons */
+.social-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--card-light);
+    box-shadow: 0 2px 8px var(--shadow-light);
+}
+
+body.dark-mode .social-btn {
+    background: var(--card-dark);
+    box-shadow: 0 2px 8px var(--shadow-dark);
+}
+
+.social-btn:hover {
+    transform: scale(1.1);
+}
+
+/* Back Home Button */
+.back-home-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: var(--transition);
+    background: #4b5563;
+    color: white;
+    font-weight: 600;
+    width: 100%;
+    margin-top: 1rem;
+    justify-content: center;
+}
+
+body.dark-mode .back-home-btn {
+    background: linear-gradient(45deg, #4b5563, #6b7280);
+}
+
+.back-home-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* OR Divider */
+.or-divider {
+    display: flex;
+    align-items: center;
+    margin: 1rem 0;
+    color: #718096;
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+body.dark-mode .or-divider {
+    color: #a0aec0;
+}
+
+.or-divider::before,
+.or-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-light);
+    margin: 0 1rem;
+}
+
+body.dark-mode .or-divider::before,
+body.dark-mode .or-divider::after {
+    background: var(--border-dark);
+}
+
+/* Dashboard styles */
+.dashboard-hub {
+    padding: 2rem 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.hero-wave {
+    text-align: center;
+    padding: 3rem 1rem;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 1rem;
+    margin-bottom: 2rem;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ff6b6b" fill-opacity="0.2" d="M0,288L48,272C96,256,192,224,288,213.3C384,203,480,213,576,229.3C672,245,768,267,864,261.3C960,256,1056,224,1152,208C1248,192,1344,192,1392,192L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+    background-position: bottom;
+    background-repeat: no-repeat;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+}
+
+body.dark-mode .hero-wave {
+    background-color: rgba(10, 14, 26, 0.3);
+}
+
+.hero-headline {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    color: var(--text-light);
+}
+
+body.dark-mode .hero-headline {
+    color: var(--text-dark);
+}
+
+.hero-tagline {
+    font-size: 1.2rem;
+    margin-bottom: 2rem;
+    color: #718096;
+}
+
+body.dark-mode .hero-tagline {
+    color: #a0aec0;
+}
+
+.action-start {
+    padding: 0.8rem 2rem;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 2rem;
+    background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    font-weight: 600;
+}
+
+body.dark-mode .action-start {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.action-start:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.stats-flow {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    flex: 1;
+    background: var(--card-light);
+    padding: 1.5rem;
+    border-radius: 1rem;
+    text-align: center;
+    box-shadow: 0 4px 12px var(--shadow-light);
+    transition: var(--transition);
+}
+
+body.dark-mode .stat-card {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.stat-card h4 {
+    margin: 0 0 0.5rem;
+    color: #718096;
+    font-size: 1rem;
+}
+
+body.dark-mode .stat-card h4 {
+    color: #a0aec0;
+}
+
+.stat-card .count {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--primary-color);
+}
+
+body.dark-mode .stat-card .count {
+    color: var(--accent-dark);
+}
+
+.insight-grid {
+    background: var(--card-light);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px var(--shadow-light);
+}
+
+body.dark-mode .insight-grid {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.grid-title {
+    margin-top: 0;
+    color: var(--text-light);
+    font-size: 1.5rem;
+}
+
+body.dark-mode .grid-title {
+    color: var(--text-dark);
+}
+
+.inventory-chart {
+    width: 100%;
+    height: 200px;
+    margin: 1rem 0;
+}
+
+/* Chart layout */
+.chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.chart-container {
+    background: var(--card-light);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px var(--shadow-light);
+    transition: var(--transition);
+}
+
+body.dark-mode .chart-container {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+/* Table styles */
+.products-zone {
+    padding: 2rem 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.zone-title {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    color: var(--text-light);
+    text-align: center;
+}
+
+body.dark-mode .zone-title {
+    color: var(--text-dark);
+}
+
+.search-orbit {
+    margin-bottom: 1.5rem;
+}
+
+.orbit-input {
+    width: 100%;
+    padding: 0.8rem 1.2rem;
+    font-size: 1.1rem;
+    border: 2px solid var(--border-light);
+    border-radius: 2rem;
+    background: var(--card-light);
+    color: var(--text-light);
+    transition: var(--transition);
+}
+
+body.dark-mode .orbit-input {
+    border: 2px solid var(--border-dark);
+    background: var(--card-dark);
+    color: var(--text-dark);
+}
+
+.orbit-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+}
+
+body.dark-mode .orbit-input:focus {
+    border-color: var(--accent-dark);
+    box-shadow: 0 0 0 3px rgba(0, 255, 204, 0.1);
+}
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-light);
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 12px var(--shadow-light);
+}
+
+body.dark-mode .inventory-table {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.inventory-table th, 
+.inventory-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-light);
+}
+
+body.dark-mode .inventory-table th, 
+body.dark-mode .inventory-table td {
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.inventory-table th {
+    background: var(--primary-color);
+    color: white;
+    font-weight: 600;
+}
+
+body.dark-mode .inventory-table th {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.inventory-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Item creation form */
+.add-item-space {
+    padding: 2rem 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.space-title {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    color: var(--text-light);
+    text-align: center;
+}
+
+body.dark-mode .space-title {
+    color: var(--text-dark);
+}
+
+.creation-pod {
+    background: var(--card-light);
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 12px var(--shadow-light);
+}
+
+body.dark-mode .creation-pod {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.item-creator {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.creator-field label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+body.dark-mode .creator-field label {
+    color: var(--accent-dark);
+}
+
+.creator-field input {
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    border: 2px solid var(--border-light);
+    background: white;
+    color: var(--text-light);
+    transition: var(--transition);
+}
+
+body.dark-mode .creator-field input {
+    border: 2px solid var(--border-dark);
+    background: rgba(10, 14, 26, 0.8);
+    color: var(--text-dark);
+}
+
+.creator-field input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+body.dark-mode .creator-field input:focus {
+    border-color: var(--accent-dark);
+}
+
+.creator-btn {
+    grid-column: 1 / -1;
+    padding: 0.8rem;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 1.5rem;
+    background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+body.dark-mode .creator-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.creator-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Logout Button */
+.logout-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 1.5rem;
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--secondary-color);
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+body.dark-mode .logout-btn {
+    background: linear-gradient(45deg, var(--accent-light), var(--accent-dark));
+}
+
+.logout-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Action hub */
+.action-hub {
+    background: var(--card-light);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin: 2rem auto;
+    max-width: 1200px;
+    box-shadow: 0 4px 12px var(--shadow-light);
+}
+
+body.dark-mode .action-hub {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.hub-title {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    color: var(--text-light);
+    text-align: center;
+}
+
+body.dark-mode .hub-title {
+    color: var(--text-dark);
+}
+
+.hub-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.hub-btn {
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 1.5rem;
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    font-weight: 600;
+}
+
+body.dark-mode .hub-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.hub-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Quick add widget */
+.quick-add-widget {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 999;
+}
+
+.quick-add-btn {
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 2rem;
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+body.dark-mode .quick-add-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.quick-add-btn:hover {
+    transform: translateY(-2px);
+}
+
+.quick-add-form {
+    display: none;
+    background: var(--card-light);
+    padding: 1rem;
+    border-radius: 1rem;
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    margin-bottom: 1rem;
+    width: 300px;
+    box-shadow: 0 4px 12px var(--shadow-light);
+}
+
+body.dark-mode .quick-add-form {
+    background: var(--card-dark);
+    box-shadow: 0 4px 12px var(--shadow-dark);
+}
+
+.quick-add-form input {
+    width: 100%;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-light);
+}
+
+body.dark-mode .quick-add-form input {
+    border: 1px solid var(--border-dark);
+    background: rgba(10, 14, 26, 0.8);
+    color: var(--text-dark);
+}
+
+.quick-add-form button {
+    width: 100%;
+    padding: 0.5rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+}
+
+body.dark-mode .quick-add-form button {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+/* Voice button */
+.voice-btn {
+    position: fixed;
+    bottom: 2rem;
+    left: 2rem;
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 2rem;
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    z-index: 999;
+}
+
+body.dark-mode .voice-btn {
+    background: linear-gradient(45deg, var(--accent-dark), var(--accent-light));
+}
+
+.voice-btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Loading spinner */
+.spinner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.7);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+}
+
+body.dark-mode .spinner {
+    background: rgba(10, 14, 26, 0.7);
+}
+
+.spinner::after {
+    content: "";
+    width: 50px;
+    height: 50px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+body.dark-mode .spinner::after {
+    border-top: 5px solid var(--accent-dark);
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Alert container */
+.alert-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2001;
+    max-width: 300px;
+}
+
+/* Alert styles */
+.alert {
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.5rem;
+    color: white;
+    font-weight: 500;
+    position: relative;
+    animation: slideIn 0.3s ease-out;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.alert-error {
+    background: #e53e3e;
+    box-shadow: 0 0 10px rgba(229, 62, 62, 0.5);
+}
+
+.alert-success {
+    background: #38a169;
+    box-shadow: 0 0 10px rgba(56, 161, 105, 0.5);
+}
+
+.alert-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    cursor: pointer;
+    font-size: 1rem;
+    color: white;
+}
+
+@keyframes slideIn {
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+}
+
+/* Single page view adjustment */
+.single-page-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.single-page-container {
+    flex: 1;
+}
+
+/* Auth footer */
+.auth-footer {
+    text-align: center;
+    color: #718096;
+    font-size: 0.9rem;
+    margin-top: 2rem;
+    padding-bottom: 1rem;
+}
+
+body.dark-mode .auth-footer {
+    color: #a0aec0;
+}
+
+/* Accessibility focus styles */
+button:focus, 
+a:focus, 
+input:focus {
+    outline: 3px solid rgba(74, 144, 226, 0.5);
+}
+
+body.dark-mode button:focus, 
+body.dark-mode a:focus, 
+body.dark-mode input:focus {
+    outline: 3px solid rgba(0, 255, 204, 0.5);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .nav-menu {
+        display: none;
+    }
+    
+    .stats-flow {
+        flex-direction: column;
+    }
+    
+    .item-creator {
+        grid-template-columns: 1fr;
+    }
+    
+    .hub-buttons {
+        flex-direction: column;
+    }
+
+    .auth-card {
+        padding: 1.5rem;
+    }
+}
+
+input#item-value::before,
+input#quick-value::before {
+    content: '₹';
+    position: absolute;
+    left: 10px;
+}
+    </style>
+</head>
+<body class="light-mode single-page-view">
+    <div id="loading-spinner" class="spinner"></div>
+    <div id="alerts" class="alert-container"></div>
+    
+    <div id="main-page" class="page-section active">
+        <nav class="nav-bar">
+            <div class="nav-brand">
+                <h1 class="nav-title">Inventory<span class="spark">Flow</span></h1>
+            </div>
+            <div class="nav-controls">
+                <button id="mode-toggle" class="mode-btn" aria-label="Toggle dark mode">Dark Mode</button>
+                <ul class="nav-menu">
+                    <li><a href="#dashboard" class="nav-item">Dashboard</a></li>
+                    <li><a href="#products" class="nav-item">Products</a></li>
+                    <li><a href="#item-creation" class="nav-item">Add Item</a></li>
+                    <li><a href="activity.html" class="nav-item">Activity</a></li>
+                    <li><a href="about.html" class="nav-item">About Us</a></li>
+                </ul>
+                <a href="javascript:showLoginPage()" id="login-btn" class="login-btn" aria-label="Login to your account">Login</a>
+            </div>
+        </nav>
+        
+        <div class="single-page-container">
+            <section id="dashboard" class="dashboard-hub">
+                <div class="hero-wave">
+                    <h1 class="hero-headline"><span id="headline-text">Streamline Your Inventory Journey</span></h1>
+                    <p class="hero-tagline">Effortless tracking, vibrant insights, and seamless control.</p>
+                    <button class="action-start" onclick="document.getElementById('item-creation').scrollIntoView({ behavior: 'smooth' })">Start Now</button>
+                </div>
+                <h2 class="text-2xl font-semibold mb-4">Dashboard</h2>
+                <div class="stats-flow">
+                    <div class="stat-card" id="total-items">
+                        <h4>Total Items</h4>
+                        <p id="total-items-count" class="count" data-target="0">0</p>
+                    </div>
+                    <div class="stat-card" id="low-stock">
+                        <h4>Low Stock</h4>
+                        <p id="low-stock-count" class="count" data-target="0">0</p>
+                    </div>
+                    <div class="stat-card" id="out-of-stock">
+                        <h4>Out of Stock</h4>
+                        <p id="out-of-stock-count" class="count" data-target="0">0</p>
+                    </div>
+                    <div class="stat-card" id="categories">
+                        <h4>Categories</h4>
+                        <p id="categories-count" class="count" data-target="0">0</p>
+                    </div>
+                </div>
+
+                <div class="insight-grid">
+                    <h3 class="grid-title">Inventory Insights</h3>
+                    <div class="top-item" id="top-item">Top Item: <span id="top-item-name">None</span> (Qty: <span id="top-item-qty">0</span>)</div>
+                    <div class="chart-row">
+                        <div class="chart-container">
+                            <canvas id="category-chart" class="inventory-chart" aria-label="Category vs Quantity chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="value-donut-chart" class="inventory-chart" aria-label="Items vs Value chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-container">
+                            <canvas id="line-chart" class="inventory-chart" aria-label="Quantity over time chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="quantity-chart" class="inventory-chart" aria-label="Items vs Quantity chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="action-hub">
+                <h2 class="hub-title">Action Hub</h2>
+                <div class="hub-buttons">
+                    <button class="hub-btn" onclick="document.getElementById('item-creation').scrollIntoView({ behavior: 'smooth' })">Add Item</button>
+                    <button class="hub-btn" onclick="exportInventory()">Export Data</button>
+                    <button id="pdf-button" class="hub-btn">Generate PDF Report</button>
+                    <input type="file" id="csv-upload" accept=".csv" style="display: none;" onchange="importCSV(event)">
+                    <button class="hub-btn" onclick="document.getElementById('csv-upload').click()">Import CSV</button>
+                </div>
+            </div>
+
+            <section id="products" class="products-zone">
+                <h2 class="zone-title">Product Universe</h2>
+                <div class="search-orbit">
+                    <div class="filter-controls"></div>
+                    <input type="text" id="search" placeholder="Explore Your Inventory..." class="orbit-input" aria-label="Search inventory">
+                </div>
+                <div class="table-galaxy">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Quantity</th>
+                                <th>Value</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="item-creation" class="add-item-space">
+                <h2 class="space-title">Item Creation Station</h2>
+                <div class="creation-pod">
+                    <form id="item-creation-form" class="item-creator">
+                        <div class="creator-field">
+                            <label for="item-id">Item ID</label>
+                            <input type="text" id="item-id" placeholder="Auto-Generated" readonly>
+                        </div>
+                        <div class="creator-field">
+                            <label for="item-name">Item Name</label>
+                            <input type="text" id="item-name" placeholder="Name Your Item" required>
+                        </div>
+                        <div class="creator-field">
+                            <label for="item-category">Category</label>
+                            <input type="text" id="item-category" placeholder="Set Category" required>
+                        </div>
+                        <div class="creator-field">
+                            <label for="item-quantity">Quantity</label>
+                            <input type="number" id="item-quantity" placeholder="Add Quantity" min="0" required>
+                        </div>
+                        <div class="creator-field">
+                            <label for="item-value">Value (₹)</label>
+                            <input type="number" id="item-value" placeholder="Enter Value" min="0" step="0.01" required>
+                        </div>
+                        <button type="submit" class="creator-btn">Launch Item</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="auth-footer">
+            © 2025 InventoryFlow. All rights reserved.
+        </div>
+
+        <div id="quick-add-widget" class="quick-add-widget">
+            <button id="quick-add-toggle" class="quick-add-btn" aria-label="Toggle quick add">+ Quick Add</button>
+            <form id="quick-add-form" class="quick-add-form">
+                <input type="text" id="quick-name" placeholder="Item Name" required>
+                <input type="text" id="quick-category" placeholder="Category" required>
+                <input type="number" id="quick-quantity" placeholder="Qty" min="0" required>
+                <input type="number" id="quick-value" placeholder="Value (₹)" min="0" step="0.01" required>
+                <button type="submit">Add</button>
+            </form>
+        </div>
+
+        <button id="voice-btn" class="voice-btn" aria-label="Voice command">🎙️ Voice</button>
+    </div>
+
+    <div id="login-page" class="page-section">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2 class="auth-title">Inventory<span class="auth-title-accent">Flow</span></h2>
+                <form id="login-form" class="auth-form space-y-4">
+                    <div class="form-group">
+                        <label for="login-username" class="block text-sm font-medium">Username</label>
+                        <input type="text" id="login-username" placeholder="Enter your username" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password" class="block text-sm font-medium">Password</label>
+                        <input type="password" id="login-password" placeholder="Enter your password" required class="form-input">
+                    </div>
+                    <button type="submit" class="auth-btn">Sign In</button>
+                    <div class="flex justify-between text-sm">
+                        <a href="#" id="forgot-password" class="auth-link">Forgot Password?</a>
+                        <a href="javascript:showSignupPage()" class="auth-link">Create Account</a>
+                    </div>
+                </form>
+                <div class="or-divider">OR</div>
+                <div class="flex justify-center gap-4">
+                    <button class="social-btn" aria-label="Sign in with Google">
+                        <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12.545 2.875c-3.556 0-6.44 2.884-6.44 6.44 0 3.556 2.884 6.44 6.44 6.44 3.556 0 6.44-2.884 6.44-6.44 0-3.556-2.884-6.44-6.44-6.44zm0 10.885c-2.64 0-4.78-2.14-4.78-4.78 0-2.64 2.14-4.78 4.78-4.78 2.64 0 4.78 2.14 4.78 4.78 0 2.64-2.14 4.78-4.78 4.78z"/>
+                            <path d="M16.38 8.77h-1.52c-.12-.62-.66-1.16-1.28-1.28v-1.52h2.8v2.8z"/>
+                        </svg>
+                    </button>
+                    <button class="social-btn" aria-label="Sign in with Facebook">
+                        <svg class="w-6 h-6 text-black" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879v-6.988h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12c0-5.523-4.477-10-10-10z"/>
+                        </svg>
+                    </button>
+                </div>
+                <button onclick="showMainPage()" class="back-home-btn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Back to Home
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="signup-page" class="page-section">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2 class="auth-title">Inventory<span class="auth-title-accent">Flow</span></h2>
+                <form id="signup-form" class="auth-form space-y-4">
+                    <div class="form-group">
+                        <label for="fullname" class="block text-sm font-medium">Full Name</label>
+                        <input type="text" id="fullname" placeholder="Enter your full name" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="email" class="block text-sm font-medium">Email Address</label>
+                        <input type="email" id="email" placeholder="Enter your email" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-username" class="block text-sm font-medium">Username</label>
+                        <input type="text" id="new-username" placeholder="Choose a username" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-password" class="block text-sm font-medium">Password</label>
+                        <input type="password" id="new-password" placeholder="Create a password" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm-password" class="block text-sm font-medium">Confirm Password</label>
+                        <input type="password" id="confirm-password" placeholder="Confirm your password" required class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="flex items-center text-sm">
+                            <input type="checkbox" id="terms" required class="mr-2">
+                            I agree to the <a href="#" class="auth-link">Terms of Service</a> and <a href="#" class="auth-link">Privacy Policy</a>
+                        </label>
+                    </div>
+                    <button type="submit" class="auth-btn">Create Account</button>
+                    <div class="text-center text-sm">
+                        <a href="javascript:showLoginPage()" class="auth-link">Already have an account? Sign In</a>
+                    </div>
+                </form>
+                <div class="or-divider">OR</div>
+                <div class="flex justify-center gap-4">
+                    <button class="social-btn" aria-label="Sign up with Google">
+                        <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12.545 2.875c-3.556 0-6.44 2.884-6.44 6.44 0 3.556 2.884 6.44 6.44 6.44 3.556 0 6.44-2.884 6.44-6.44 0-3.556-2.884-6.44-6.44-6.44zm0 10.885c-2.64 0-4.78-2.14-4.78-4.78 0-2.64 2.14-4.78 4.78-4.78 2.64 0 4.78 2.14 4.78 4.78 0 2.64-2.14 4.78-4.78 4.78z"/>
+                            <path d="M16.38 8.77h-1.52c-.12-.62-.66-1.16-1.28-1.28v-1.52h2.8v2.8z"/>
+                        </svg>
+                    </button>
+                    <button class="social-btn" aria-label="Sign up with Facebook">
+                        <svg class="w-6 h-6 text-black" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879v-6.988h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12c0-5.523-4.477-10-10-10z"/>
+                        </svg>
+                    </button>
+                </div>
+                <button onclick="showMainPage()" class="back-home-btn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Back to Home
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script src="enhanced-script.js"></script>
+    <script>
+        // Dummy data for demonstration
+const dummyData = [
+    { id: 'INV001', name: 'Laptop', category: 'Electronics', quantity: 15, value: 1200, status: 'In Stock' },
+    { id: 'INV002', name: 'Desk Chair', category: 'Furniture', quantity: 8, value: 175, status: 'In Stock' },
+    { id: 'INV003', name: 'Printer Paper', category: 'Office Supplies', quantity: 10, value: 12.99, status: 'In Stock' },
+    { id: 'INV004', name: 'Coffee Maker', category: 'Kitchen', quantity: 6, value: 89.99, status: 'In Stock' },
+    { id: 'INV005', name: 'Whiteboard', category: 'Office Supplies', quantity: 4, value: 45.50, status: 'Low Stock' },
+    { id: 'INV006', name: 'Fasteners', category: 'Industrial Supplies', quantity: 10, value: 700.58, status: 'In Stock' },
+    { id: 'INV007', name: 'Cement', category: 'Industrial Supplies', quantity: 20, value: 708.78, status: 'In Stock' },
+    { id: 'INV008', name: 'Motherboard', category: 'Electronics', quantity: 0, value: 80.00, status: 'Out of Stock' },
+    { id: 'INV009', name: 'Mouse', category: 'Electronics', quantity: 0, value: 200.00, status: 'Out of Stock' },
+    { id: 'INV010', name: 'Slicer', category: 'Kitchen', quantity: 5, value: 400.80, status: 'Low Stock' },
+    { id: 'INV013', name: 'Printer Cartridges', category: 'Office Supplies', quantity: 5, value: 120.00, status: 'Low Stock' }
+];
+
+// Initialize inventory from localStorage or use dummy data
+let inventory = JSON.parse(localStorage.getItem('inventoryflow-data')) || dummyData;
+
+// Initialize users from localStorage or empty array
+let users = JSON.parse(localStorage.getItem('inventoryflow-users')) || [];
+
+// Page navigation functions
+function showMainPage() {
+    document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+    document.getElementById('main-page').classList.add('active');
+}
+
+function showLoginPage() {
+    document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+    document.getElementById('login-page').classList.add('active');
+    createParticles('login-particles');
+}
+
+function showSignupPage() {
+    document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+    document.getElementById('signup-page').classList.add('active');
+    createParticles('signup-particles');
+}
+
+// PDF Generation Script
+const loadPDFLibrary = async () => {
+    try {
+        await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+        await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.25/dist/jspdf.plugin.autotable.min.js');
+        if (!window.jspdf) throw new Error('Primary CDN loaded but window.jspdf not defined');
+        return true;
+    } catch (error) {
+        console.error('PDF library loading failed:', error);
+        throw error;
+    }
+};
+
+const loadScript = (src) => {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+};
+
+// Particle effect creator
+function createParticles(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    const particleCount = 100;
+    const isDarkMode = document.body.classList.contains('dark-mode');
+
+    for (let i = 0; i < particleCount; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 3 + 1,
+            color: isDarkMode ?
+                `rgba(${Math.floor(Math.random() * 100)}, ${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${Math.random() * 0.5 + 0.1})` :
+                `rgba(${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${Math.floor(Math.random() * 255)}, ${Math.random() * 0.3 + 0.1})`,
+            speedX: Math.random() * 0.5 - 0.25,
+            speedY: Math.random() * 0.5 - 0.25
+        });
+    }
+
+    function drawParticles() {
+        if (!canvas.parentNode) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+
+            p.x += p.speedX;
+            p.y += p.speedY;
+
+            if (p.x < 0 || p.x > canvas.width) p.speedX *= -1;
+            if (p.y < 0 || p.y > canvas.height) p.speedY *= -1;
+        });
+
+        requestAnimationFrame(drawParticles);
+    }
+
+    drawParticles();
+
+    window.addEventListener('resize', () => {
+        if (canvas.parentNode) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+    });
+}
+
+// Show alert with type (error/success)
+function showAlert(message, type) {
+    const alertContainer = document.getElementById('alerts');
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type}`;
+    alert.innerHTML = `
+        ${message}
+        <span class="alert-close">×</span>
+    `;
+    alertContainer.appendChild(alert);
+
+    setTimeout(() => {
+        alert.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => alert.remove(), 300);
+    }, 5000);
+
+    alert.querySelector('.alert-close').addEventListener('click', () => {
+        alert.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => alert.remove(), 300);
+    });
+}
+
+// Add slideOut animation
+const slideOutStyle = document.createElement('style');
+slideOutStyle.innerHTML = `
+    @keyframes slideOut {
+        0% { transform: translateX(0); opacity: 1; }
+        100% { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(slideOutStyle);
+
+// Save inventory to localStorage
+function saveInventory() {
+    localStorage.setItem('inventoryflow-data', JSON.stringify(inventory));
+}
+
+// Save users to localStorage
+function saveUsers() {
+    localStorage.setItem('inventoryflow-users', JSON.stringify(users));
+}
+
+// Password strength validation
+function validatePasswordStrength(password) {
+    const minLength = 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumbers = /\d/.test(password);
+    const hasSpecialChars = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+    if (password.length < minLength) {
+        return { isValid: false, message: 'Password must be at least 8 characters long.' };
+    }
+    if (!hasUpperCase || !hasLowerCase || !hasNumbers || !hasSpecialChars) {
+        return { isValid: false, message: 'Password must include uppercase, lowercase, numbers, and special characters.' };
+    }
+    return { isValid: true, message: 'Password is strong.' };
+}
+
+// Update product table
+function updateProductTable() {
+    const productTable = document.getElementById('product-table');
+    let tableHTML = '';
+
+    inventory.forEach(item => {
+        tableHTML += `
+        <tr>
+            <td>${item.id}</td>
+            <td>${item.name}</td>
+            <td>${item.category}</td>
+            <td>${item.quantity}</td>
+            <td>₹${item.value.toFixed(2)}</td>
+            <td class="${item.status === 'Low Stock' ? 'text-red-500' : item.status === 'Out of Stock' ? 'text-gray-500' : 'text-green-500'}">${item.status}</td>
+            <td>
+                <button class="bg-blue-500 text-white px-2 py-1 rounded mr-1 edit-btn" data-id="${item.id}">Edit</button>
+                <button class="bg-red-500 text-white px-2 py-1 rounded delete-btn" data-id="${item.id}">Delete</button>
+            </td>
+        </tr>
+        `;
+    });
+
+    productTable.innerHTML = tableHTML;
+
+    document.querySelectorAll('.edit-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const itemId = e.target.dataset.id;
+            const item = inventory.find(i => i.id === itemId);
+            if (item) {
+                document.getElementById('item-id').value = item.id;
+                document.getElementById('item-name').value = item.name;
+                document.getElementById('item-category').value = item.category;
+                document.getElementById('item-quantity').value = item.quantity;
+                document.getElementById('item-value').value = item.value;
+                document.getElementById('item-creation').scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+    });
+
+    document.querySelectorAll('.delete-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const itemId = e.target.dataset.id;
+            if (confirm(`Are you sure you want to delete item ${itemId}?`)) {
+                inventory = inventory.filter(i => i.id !== itemId);
+                saveInventory();
+                updateProductTable();
+                updateStatsAndCharts();
+                showAlert('Item deleted successfully!', 'success');
+            }
+        });
+    });
+
+    document.querySelector('#total-items .count').textContent = inventory.length;
+    document.querySelector('#low-stock .count').textContent = inventory.filter(item => item.status === 'Low Stock').length;
+    document.querySelector('#out-of-stock .count').textContent = inventory.filter(item => item.status === 'Out of Stock').length;
+
+    const categories = [...new Set(inventory.map(item => item.category))];
+    document.querySelector('#categories .count').textContent = categories.length;
+
+    const topItem = inventory.reduce((max, item) => item.quantity > max.quantity ? item : max, inventory[0] || { name: 'None', quantity: 0 });
+    document.getElementById('top-item-name').textContent = topItem.name;
+    document.getElementById('top-item-qty').textContent = topItem.quantity;
+
+    inventory.forEach(item => {
+        if (item.status === 'Low Stock') {
+            showAlert(`Low stock alert: ${item.name} (Quantity: ${item.quantity})`, 'error');
+        }
+    });
+}
+
+// Update charts (minimal version for PDF compatibility)
+function updateStatsAndCharts() {
+    // This function is overridden in enhanced-script.js, but kept here for fallback
+}
+
+// Format number in Indian currency style (₹1,23,456.78)
+function formatIndianCurrency(value) {
+    const formatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    return formatter.format(value);
+}
+
+// Export inventory as Excel
+function exportInventory() {
+    try {
+        const worksheet = XLSX.utils.json_to_sheet(inventory.map(item => ({
+            ID: item.id,
+            Name: item.name,
+            Category: item.category,
+            Quantity: item.quantity,
+            Value: formatIndianCurrency(item.value),
+            Status: item.status
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Inventory');
+        XLSX.writeFile(workbook, `inventory_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+        showAlert('Inventory exported successfully as Excel!', 'success');
+    } catch (error) {
+        showAlert(`Export failed: ${error.message}`, 'error');
+    }
+}
+
+// Import CSV
+function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) {
+        showAlert('No file selected.', 'error');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const contents = e.target.result;
+            const lines = contents.split('\n').map(line => line.split(','));
+            const headers = lines[0];
+            const newItems = lines.slice(1).map(line => ({
+                id: line[0],
+                name: line[1],
+                category: line[2],
+                quantity: parseInt(line[3]),
+                value: parseFloat(line[4]),
+                status: parseInt(line[3]) <= 5 ? 'Low Stock' : parseInt(line[3]) === 0 ? 'Out of Stock' : 'In Stock'
+            }));
+
+            inventory = [...inventory, ...newItems.filter(item => item.id && item.name && item.category && !isNaN(item.quantity) && !isNaN(item.value))];
+            saveInventory();
+            updateProductTable();
+            updateStatsAndCharts();
+            showAlert('CSV imported successfully!', 'success');
+        } catch (error) {
+            showAlert(`Error importing CSV: ${error.message}`, 'error');
+        }
+    };
+    reader.readAsText(file);
+}
+
+// Main event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    // Theme toggle
+    const modeToggle = document.getElementById('mode-toggle');
+    modeToggle.addEventListener('click', () => {
+        if (document.body.classList.contains('light-mode')) {
+            document.body.classList.replace('light-mode', 'dark-mode');
+            modeToggle.textContent = 'Light Mode';
+            localStorage.setItem('inventoryflow-theme', 'dark');
+        } else {
+            document.body.classList.replace('dark-mode', 'light-mode');
+            modeToggle.textContent = 'Dark Mode';
+            localStorage.setItem('inventoryflow-theme', 'light');
+        }
+    });
+
+    const savedTheme = localStorage.getItem('inventoryflow-theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.replace('light-mode', 'dark-mode');
+        modeToggle.textContent = 'Light Mode';
+    }
+
+    // Quick add form toggle
+    const quickAddToggle = document.getElementById('quick-add-toggle');
+    const quickAddForm = document.getElementById('quick-add-form');
+    quickAddToggle.addEventListener('click', () => {
+        if (quickAddForm.style.display === 'block') {
+            quickAddForm.style.display = 'none';
+        } else {
+            quickAddForm.style.display = 'block';
+        }
+    });
+
+    // Login form submission
+    const loginForm = document.getElementById('login-form');
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value.trim();
+
+        if (!username || !password) {
+            showAlert('Please enter both username and password!', 'error');
+            return;
+        }
+
+        const user = users.find(u => u.username === username && u.password === password);
+        if (user) {
+            localStorage.setItem('inventoryflow-user', username);
+            showAlert('Login successful!', 'success');
+            loginForm.reset();
+            updateLoginButton();
+            showMainPage();
+        } else {
+            showAlert('Invalid username or password.', 'error');
+        }
+    });
+
+    // Signup form submission
+    const signupForm = document.getElementById('signup-form');
+    signupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fullname = document.getElementById('fullname').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const username = document.getElementById('new-username').value.trim();
+        const password = document.getElementById('new-password').value.trim();
+        const confirmPassword = document.getElementById('confirm-password').value.trim();
+        const termsCheck = document.getElementById('terms').checked;
+
+        if (!fullname || !email || !username || !password || !confirmPassword) {
+            showAlert('Please fill in all fields.', 'error');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showAlert('Passwords do not match.', 'error');
+            return;
+        }
+
+        if (!termsCheck) {
+            showAlert('You must agree to the Terms of Service and Privacy Policy.', 'error');
+            return;
+        }
+
+        if (users.some(u => u.username === username)) {
+            showAlert('Username already exists. Please choose a different username.', 'error');
+            return;
+        }
+        if (users.some(u => u.email === email)) {
+            showAlert('Email already registered. Please use a different email.', 'error');
+            return;
+        }
+
+        const passwordValidation = validatePasswordStrength(password);
+        if (!passwordValidation.isValid) {
+            showAlert(passwordValidation.message, 'error');
+            return;
+        }
+
+        const newUser = { fullname, email, username, password };
+        users.push(newUser);
+        saveUsers();
+        showAlert('Account created successfully! You can now log in.', 'success');
+        signupForm.reset();
+        showLoginPage();
+    });
+
+    // Forgot password
+    const forgotPassword = document.getElementById('forgot-password');
+    forgotPassword.addEventListener('click', (e) => {
+        e.preventDefault();
+        const email = prompt('Enter your email to reset password:');
+        if (email && users.some(u => u.email === email)) {
+            showAlert(`Password reset instructions sent to ${email}.`, 'success');
+        } else if (email) {
+            showAlert('Email not found.', 'error');
+        }
+    });
+
+    // Update login/logout button
+    function updateLoginButton() {
+        const loginBtn = document.getElementById('login-btn');
+        const username = localStorage.getItem('inventoryflow-user');
+
+        if (username && loginBtn) {
+            loginBtn.textContent = 'Logout';
+            loginBtn.classList.add('logout-btn');
+            loginBtn.href = 'javascript:void(0)';
+            loginBtn.onclick = function() {
+                localStorage.removeItem('inventoryflow-user');
+                showAlert('You have been logged out successfully!', 'success');
+                loginBtn.textContent = 'Login';
+                loginBtn.classList.remove('logout-btn');
+                loginBtn.href = 'javascript:showLoginPage()';
+                loginBtn.onclick = null;
+            };
+        }
+    }
+
+    updateLoginButton();
+
+    // PDF generation
+    document.getElementById('pdf-button').addEventListener('click', async function() {
+        try {
+            const spinner = document.getElementById('loading-spinner');
+            spinner.style.display = 'flex';
+
+            await loadPDFLibrary();
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            // Constants for layout
+            const margin = 10;
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const contentWidth = pageWidth - 2 * margin;
+            const lineHeight = 7;
+
+            // Function to add header (except cover page)
+            function addHeader(pageNumber, totalPages) {
+                doc.setFillColor(0, 120, 215);
+                doc.rect(0, 0, pageWidth, 15, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'bold');
+                doc.text('InventoryFlow', margin, 10);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.text('Inventory Report', pageWidth - margin - 50, 10);
+            }
+
+            // Function to add footer (except cover page)
+            function addFooter(pageNumber, totalPages) {
+                doc.setTextColor(0, 0, 0);
+                doc.setFontSize(8);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Page ${pageNumber} of ${totalPages}`, pageWidth / 2, pageHeight - margin, { align: 'center' });
+                doc.text('© 2025 InventoryFlow. All rights reserved.', margin, pageHeight - margin);
+            }
+
+            // Cover Page
+            doc.setFillColor(0, 120, 215);
+            doc.rect(0, 0, pageWidth, pageHeight, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(36);
+            doc.text('InventoryFlow', pageWidth / 2, 80, { align: 'center' });
+            doc.setFontSize(24);
+            doc.text('Inventory Report', pageWidth / 2, 100, { align: 'center' });
+            doc.setFontSize(14);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Generated on: ${new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`, pageWidth / 2, 120, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text('© 2025 InventoryFlow. All rights reserved.', pageWidth / 2, pageHeight - margin, { align: 'center' });
+            doc.addPage();
+
+            // Table of Contents
+            let y = margin + 15;
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('Table of Contents', margin, y);
+            y += lineHeight;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            const tocItems = [
+                { text: '1. Executive Summary', page: 2 },
+                { text: '2. Inventory Statistics', page: 2 },
+                { text: '3. Inventory Items', page: 3 },
+                { text: '4. Visual Insights', page: 3 },
+                { text: '   4.1 Category vs Quantity', page: 3 },
+                { text: '   4.2 Items vs Total Value', page: 3 },
+                { text: '   4.3 Quantity Over Time', page: 4 },
+                { text: '   4.4 Items vs Quantity', page: 4 }
+            ];
+            tocItems.forEach(item => {
+                y += lineHeight;
+                doc.text(item.text, margin + 5, y);
+                doc.text(`${item.page}`, pageWidth - margin - 10, y, { align: 'right' });
+            });
+            doc.addPage();
+
+            // Executive Summary
+            y = margin + 15;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('1. Executive Summary', margin, y);
+            y += lineHeight;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text('This report provides a comprehensive overview of the current inventory managed by InventoryFlow.', margin, y, { maxWidth: contentWidth });
+            y += lineHeight * 2;
+            doc.text(`Total Items: ${inventory.length}`, margin, y);
+            y += lineHeight;
+            doc.text(`Low Stock Items: ${inventory.filter(item => item.quantity > 0 && item.quantity <= 5).length}`, margin, y);
+            y += lineHeight;
+            doc.text(`Out of Stock Items: ${inventory.filter(item => item.quantity === 0).length}`, margin, y);
+            y += lineHeight;
+            doc.text(`Categories: ${[...new Set(inventory.map(item => item.category))].length}`, margin, y);
+            y += lineHeight * 2;
+
+            // Inventory Statistics
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('2. Inventory Statistics', margin, y);
+            y += lineHeight;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            const totalItems = inventory.length;
+            const lowStockCount = inventory.filter(item => item.quantity > 0 && item.quantity <= 5).length;
+            const outOfStockCount = inventory.filter(item => item.quantity === 0).length;
+            const categoriesCount = [...new Set(inventory.map(item => item.category))].length;
+            const topItem = inventory.reduce((max, item) => item.quantity > max.quantity ? item : max, inventory[0] || { name: 'None', quantity: 0 });
+            doc.setFillColor(240, 245, 255);
+            doc.rect(margin, y, contentWidth, 40, 'F');
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Total Items: ${totalItems}`, margin + 5, y + 10);
+            doc.setTextColor(255, 99, 132);
+            doc.text(`Low Stock: ${lowStockCount}`, margin + 5, y + 17);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Out of Stock: ${outOfStockCount}`, margin + 5, y + 24);
+            doc.text(`Categories: ${categoriesCount}`, margin + 5, y + 31);
+            doc.text(`Top Item: ${topItem.name} (Qty: ${topItem.quantity})`, margin + 5, y + 38);
+            y += 50;
+
+            // Inventory Items
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('3. Inventory Items', margin, y);
+            y += lineHeight;
+            const headers = ['ID', 'Name', 'Category', 'Quantity', 'Value', 'Status'];
+            const rows = inventory.map(item => [
+                item.id,
+                item.name,
+                item.category,
+                item.quantity.toString(),
+                formatIndianCurrency(item.value),
+                item.status
+            ]);
+            if (rows.length) {
+                doc.autoTable({
+                    head: [headers],
+                    body: rows,
+                    startY: y,
+                    headStyles: { fillColor: [0, 120, 215], textColor: [255, 255, 255], fontSize: 10 },
+                    bodyStyles: { fontSize: 9, cellPadding: 2 },
+                    alternateRowStyles: { fillColor: [245, 245, 245] },
+                    tableLineColor: [0, 120, 215],
+                    tableLineWidth: 0.1,
+                    margin: { left: margin, right: margin },
+                    columnStyles: {
+                        0: { cellWidth: 25 },
+                        1: { cellWidth: 40 },
+                        2: { cellWidth: 40 },
+                        3: { cellWidth: 20 },
+                        4: { cellWidth: 30 },
+                        5: { cellWidth: 25 }
+                    }
+                });
+                y = doc.lastAutoTable.finalY + 10;
+            } else {
+                doc.setFontSize(12);
+                doc.text('No inventory items found.', margin, y);
+                y += lineHeight;
+            }
+
+            // Visual Insights
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('4. Visual Insights', margin, y);
+            y += lineHeight;
+
+            // Category vs Quantity
+            const categoryChartCanvas = document.getElementById('category-chart');
+            if (categoryChartCanvas && y + 90 < pageHeight - margin) {
+                const chartDataUrl = categoryChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.1 Category vs Quantity', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            } else {
+                doc.addPage();
+                y = margin + 15;
+                const chartDataUrl = categoryChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.1 Category vs Quantity', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            }
+
+            // Items vs Total Value (Donut)
+            const valueDonutChartCanvas = document.getElementById('value-donut-chart');
+            if (valueDonutChartCanvas && y + 90 < pageHeight - margin) {
+                const chartDataUrl = valueDonutChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.2 Items vs Total Value', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            } else {
+                doc.addPage();
+                y = margin + 15;
+                const chartDataUrl = valueDonutChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.2 Items vs Total Value', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            }
+
+            // Quantity Over Time
+            const lineChartCanvas = document.getElementById('line-chart');
+            if (lineChartCanvas && y + 90 < pageHeight - margin) {
+                const chartDataUrl = lineChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.3 Quantity Over Time', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            } else {
+                doc.addPage();
+                y = margin + 15;
+                const chartDataUrl = lineChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.3 Quantity Over Time', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            }
+
+            // Items vs Quantity
+            const quantityChartCanvas = document.getElementById('quantity-chart');
+            if (quantityChartCanvas && y + 90 < pageHeight - margin) {
+                const chartDataUrl = quantityChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.4 Items vs Quantity', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            } else {
+                doc.addPage();
+                y = margin + 15;
+                const chartDataUrl = quantityChartCanvas.toDataURL('image/png');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('4.4 Items vs Quantity', margin, y);
+                y += lineHeight;
+                doc.addImage(chartDataUrl, 'PNG', margin, y, contentWidth, 60);
+                y += 70;
+            }
+
+            // Add headers and footers to all pages except cover
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 2; i <= pageCount; i++) {
+                doc.setPage(i);
+                addHeader(i, pageCount);
+                addFooter(i, pageCount);
+            }
+
+            showAlert('PDF report generated successfully!', 'success');
+            doc.save(`inventoryflow_report_${new Date().toISOString().split('T')[0]}.pdf`);
+        } catch (error) {
+            console.error('PDF generation failed:', error);
+            showAlert(`PDF generation failed: ${error.message}.`, 'error');
+        } finally {
+            document.getElementById('loading-spinner').style.display = 'none';
+        }
+    });
+
+    // Initial table update
+    updateProductTable();
+});
+
+function showLoginPage() {
+    document.getElementById('main-page').classList.remove('active');
+    document.getElementById('signup-page').classList.remove('active');
+    document.getElementById('login-page').classList.add('active');
+}
+function showSignupPage() {
+    document.getElementById('main-page').classList.remove('active');
+    document.getElementById('login-page').classList.remove('active');
+    document.getElementById('signup-page').classList.add('active');
+}
+function showMainPage() {
+    document.getElementById('login-page').classList.remove('active');
+    document.getElementById('signup-page').classList.remove('active');
+    document.getElementById('main-page').classList.add('active');
+}
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'93368340e848bade',t:'MTc0NTE3MTcyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>
